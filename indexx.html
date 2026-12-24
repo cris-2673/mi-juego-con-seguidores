@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#142018">
+  <title>Bosque 4x4 · Rally de Montaña</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game-container"></div>
+
+  <!-- HUD principal -->
+  <div id="hud" class="hidden">
+    <div class="hud-top-left panel">
+      <div class="hud-title">BOSQUE <span>4x4</span></div>
+      <div class="lap-row">
+        <span class="label">VUELTA</span>
+        <span id="lap-text" class="big">1 / 2</span>
+      </div>
+      <div class="progress-wrap">
+        <div id="progress-fill"></div>
+      </div>
+      <div class="stat-row">
+        <span class="label">TIEMPO</span>
+        <span id="time-text" class="mono">00:00.0</span>
+      </div>
+      <div id="wrong-way" class="wrong-way hidden">⚠ SENTIDO CONTRARIO</div>
+      <div id="offroad-warn" class="offroad-warn hidden">FUERA DE PISTA</div>
+    </div>
+
+    <div class="hud-top-right">
+      <button id="btn-restart" class="hud-btn" title="Reiniciar la carrera">↻ <span class="btn-label">Reiniciar</span></button>
+      <button id="btn-home" class="hud-btn" title="Volver al inicio">⌂ <span class="btn-label">Inicio</span></button>
+      <button id="btn-sound" class="hud-btn icon" title="Sonido">🔊</button>
+      <button id="btn-cam" class="hud-btn icon" title="Cambiar cámara (C)">📷</button>
+    </div>
+
+    <div class="hud-bottom-left panel speed-panel">
+      <div class="speed-number"><span id="speed-text">0</span><small>km/h</small></div>
+      <div class="speed-bar"><div id="speed-fill"></div></div>
+      <div class="gear-row"><span id="gear-text">N</span><span class="label">TRACCIÓN 4x4</span></div>
+    </div>
+
+    <div class="hud-bottom-right panel minimap-panel">
+      <canvas id="minimap" width="180" height="180"></canvas>
+      <div class="minimap-label">CIRCUITO</div>
+    </div>
+
+    <div class="hud-controls panel">
+      <span><b>W A S D</b> / <b>Flechas</b> Conducir</span>
+      <span><b>Espacio</b> Freno de mano</span>
+      <span><b>R</b> Volver a la pista</span>
+      <span><b>C</b> Cámara</span>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- Controles táctiles para móvil / tablet -->
+    <div id="touch-controls" class="touch-controls">
+      <div class="touch-left">
+        <button class="touch-btn utility" data-action="reset-track" title="Volver a la pista">↺ PISTA</button>
+        <div class="touch-row">
+          <button data-key="KeyA" class="touch-btn steer">◀</button>
+          <button data-key="KeyD" class="touch-btn steer">▶</button>
+        </div>
+      </div>
+      <div class="touch-right">
+        <button data-key="Space" class="touch-btn utility">FRENO</button>
+        <div class="touch-row">
+          <button data-key="KeyS" class="touch-btn pedal">▼</button>
+          <button data-key="KeyW" class="touch-btn pedal gas">▲</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pantalla de inicio: menú a la izquierda, cinemática de la pista a la derecha -->
+  <div id="start-screen" class="menu-screen">
+    <div class="menu-left">
+      <div class="menu-inner">
+        <div class="badge">3D · OFF-ROAD · BOSQUE</div>
+        <h1>BOSQUE <span>4x4</span></h1>
+        <p class="subtitle">Rally de la Montaña Infinita</p>
+        <p class="desc">
+          Conduce tu camioneta 4x4 por un circuito larguísimo entre pinos, robles,
+          arbustos y rocas. Subidas, bajadas y curvas sin fin… <b>completa 2 vueltas para ganar</b>.
+        </p>
+        <div class="menu-actions">
+          <button id="btn-play" class="primary-btn">EMPEZAR CARRERA</button>
+        </div>
+        <div class="controls-section">
+          <div class="tabs">
+            <button id="tab-pc" class="tab active">TECLADO</button>
+            <button id="tab-touch" class="tab">TÁCTIL</button>
+          </div>
+          <div id="controls-pc" class="controls-grid">
+            <div><b>W / ↑</b><span>Acelerar</span></div>
+            <div><b>S / ↓</b><span>Frenar / Reversa</span></div>
+            <div><b>A D / ← →</b><span>Girar</span></div>
+            <div><b>Espacio</b><span>Freno de mano</span></div>
+            <div><b>R</b><span>Volver a la pista</span></div>
+            <div><b>C</b><span>Cambiar cámara</span></div>
+          </div>
+          <div id="controls-touch" class="controls-grid hidden">
+            <div><b>▲</b><span>Acelerar</span></div>
+            <div><b>▼</b><span>Frenar / Reversa</span></div>
+            <div><b>◀ ▶</b><span>Girar</span></div>
+            <div><b>FRENO</b><span>Freno de mano</span></div>
+            <div><b>↺ PISTA</b><span>Volver a la pista</span></div>
+            <div><b>⌂ / ↻</b><span>Inicio / Reiniciar</span></div>
+          </div>
+        </div>
+        <p class="hint">Bordes rojos = límite de la pista · Sigue el minimapa</p>
+      </div>
+    </div>
+    <div class="menu-right" aria-hidden="true">
+      <div class="cine-badge"><span class="live-dot"></span> CINEMÁTICA DEL CIRCUITO</div>
+      <div class="cine-caption">5,3 km de curvas, subidas y bosque · 2 vueltas</div>
+    </div>
+  </div>
+
+  <!-- Pantalla de victoria -->
+  <div id="win-screen" class="overlay hidden">
+    <div class="overlay-card win-card">
+      <div class="badge">CIRCUITO COMPLETADO</div>
+      <h1>¡GANASTE!</h1>
+      <p class="subtitle">Completaste las 2 vueltas del bosque</p>
+      <div class="win-time">TIEMPO TOTAL <span id="win-time">00:00.0</span></div>
+      <div class="win-buttons">
+        <button id="btn-play-again" class="primary-btn">JUGAR DE NUEVO</button>
+        <button id="btn-win-home" class="secondary-btn">VOLVER AL INICIO</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="loading" class="overlay">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div>Generando el bosque y la pista…</div>
+    </div>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
